@@ -96,6 +96,7 @@ main{padding-block:16px 40px}
 .card-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}
 .card-h .sub{font-size:.76rem;color:var(--faint);margin-top:3px}
 .link-btn{border:0;background:transparent;color:var(--accent);font-weight:600;font-size:.8rem;padding:2px 4px;border-radius:6px}
+.link-btn.pill{border:1px solid var(--line-2);padding:4px 11px;border-radius:999px}
 .link-btn:hover{background:var(--accent-soft)}
 
 /* KPI */
@@ -306,6 +307,13 @@ details.imports[open] summary{margin-bottom:8px}
 @media(max-width:860px){.w-grid{grid-template-columns:minmax(0,1fr)}}
 .w-total{font-family:var(--display);font-weight:700;font-size:clamp(2.3rem,5.2vw,3.1rem);letter-spacing:-.035em;line-height:1.05;margin-top:2px;font-variant-numeric:tabular-nums}
 .w-total.neg{color:var(--neg)}
+button.w-total{display:block;border:0;background:transparent;color:inherit;padding:0;text-align:left;cursor:pointer;border-radius:10px}
+button.w-total:hover{opacity:.85}
+.w-acc .n small.w-gain{font-weight:600}.w-gain.pos{color:var(--pos)!important}.w-gain.neg{color:var(--neg)!important}
+.w-upd{display:block;margin:6px 0 0 auto;border:1px solid var(--line-2);background:transparent;color:var(--accent);font:inherit;font-size:.76rem;font-weight:600;padding:5px 11px;border-radius:999px;cursor:pointer}
+.val-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.def-btn{margin-top:8px;border:1px solid var(--line-2);background:transparent;color:var(--muted);font:inherit;font-size:.78rem;font-weight:600;padding:6px 12px;border-radius:999px;cursor:pointer}
+.def-btn.on{border-color:var(--accent);color:var(--accent)}
 .w-delta{font-size:.84rem;color:var(--muted);margin-top:4px}
 .w-delta b{font-weight:700}.w-delta b.pos{color:var(--pos)}.w-delta b.neg{color:var(--neg)}.w-delta b.tr{color:var(--transfer)}
 .w-chips{margin:14px 0 12px}
@@ -461,7 +469,7 @@ input.tog:checked::after{left:21px}
     </section>
 
     <section class="card wealth t-home" id="wealthCard" hidden aria-label="Tout ce que j'ai">
-      <div class="card-h" style="margin-bottom:6px"><div class="eyebrow">Tout ce que j'ai</div><button class="link-btn" id="wAccts">Mes comptes</button></div>
+      <div class="card-h" style="margin-bottom:6px"><div class="eyebrow">Tout ce que j'ai</div><button class="link-btn pill" id="wAccts">Mes comptes ›</button></div>
       <div id="wealthBody"></div>
     </section>
 
@@ -812,6 +820,9 @@ function accountRecords(){
 }
 // comptes proposés à la saisie : ceux de « Mes comptes » (jamais ceux des exemples)
 const realAccounts=()=>{const n=accountRecords().map(a=>a.name);return n.length?n:["Compte courant"];};
+// compte proposé par défaut à la saisie : celui choisi dans « Mes comptes », sinon le compte courant Revolut
+function defaultAcc(list){const ui=state.ui||{};if(ui.defAcc&&list.includes(ui.defAcc))return ui.defAcc;
+  const rv=accountRecords().find(a=>list.includes(a.name)&&kindOf(a)==="courant"&&/revolut/i.test((a.bank||"")+" "+a.name));return rv?rv.name:list[0];}
 const accountsList=()=>{const s=new Set(accountRecords().map(a=>a.name));baseTx().forEach(t=>{if(t.account)s.add(t.account);});if(!s.size)s.add("Compte courant");return[...s];};
 const sameNum=(a,b)=>!!a&&!!b&&String(a).replace(/\D/g,"").slice(-6)===String(b).replace(/\D/g,"").slice(-6);
 // enregistrement du compte (crée l'entrée à partir des opérations si besoin)
@@ -886,6 +897,11 @@ function effectOn(t,name){const a=+t.amount||0;
     if(t.to){if(t.to===t.account)return 0;return t.to===name?a:t.account===name?-a:0;}
     if(t.account!==name)return 0;return t.dir==="in"?a:t.dir==="out"?-a:0;}
   if(t.account!==name)return 0;return t.type==="Dépense"?-a:a;}
+// placements : somme versée (a.invested au a.investedDate) + versements suivants ; gain = valeur − versé
+function investedAt(a,d){if(typeof a.invested!=="number")return null;const bd=a.investedDate||"0000-00-00";let s=a.invested;
+  state.tx.forEach(t=>{const td=t.date||"";if(d>=bd){if(td>bd&&td<=d)s+=effectOn(t,a.name);}else if(td>d&&td<=bd)s-=effectOn(t,a.name);});
+  return Math.round(s*100)/100;}
+function gainOf(a,d){const v=balanceAt(a,d),i=investedAt(a,d);if(v==null||i==null)return null;return{v,i,g:Math.round((v-i)*100)/100,p:i>0?(v-i)/i*100:null};}
 function balanceAt(a,d){if(typeof a.balance!=="number")return null;const bd=a.balanceDate||"0000-00-00";let s=a.balance;
   state.tx.forEach(t=>{const td=t.date||"";if(d>=bd){if(td>bd&&td<=d)s+=effectOn(t,a.name);}else if(td>d&&td<=bd)s-=effectOn(t,a.name);});
   return Math.round(s*100)/100;}
@@ -955,7 +971,7 @@ function renderWealth(){
   const bal=new Map(vis.map(a=>[a.name,balanceAt(a,end)])),tot=[...bal.values()].reduce((s,v)=>s+v,0);
   const delta=tot-vis.reduce((s,a)=>s+balanceAt(a,prevEnd),0),cur=viewMonth===todayISO().slice(0,7);
   const g=el("div","w-grid"),left=el("div"),right=el("div");g.appendChild(left);g.appendChild(right);body.appendChild(g);
-  const big=el("div","w-total"+(tot<0?" neg":""),fmt(tot));left.appendChild(big);
+  const big=el("button","w-total"+(tot<0?" neg":""),fmt(tot));big.type="button";big.title="Ouvrir Mes comptes";big.setAttribute("aria-label","Total "+fmt(tot)+" : ouvrir Mes comptes");big.onclick=openAccounts;left.appendChild(big);
   const d=el("div","w-delta");const db=el("b",Math.abs(delta)<0.5?null:delta>0?"pos":"neg",(Math.abs(delta)<0.5?"=":delta>0?"▲ +":"▼ −")+(Math.abs(delta)<0.5?" ":"")+money(delta));
   d.appendChild(db);d.appendChild(document.createTextNode(cur?" depuis le 1er "+MONTHS[+viewMonth.slice(5)-1]:" sur "+MONTHS[+viewMonth.slice(5)-1]+" "+viewMonth.slice(0,4)));
   const sv=fW==="all"||fW==="k:epargne"||fW==="k:placement"?savedIn(viewMonth):0;
@@ -989,8 +1005,10 @@ function renderWealth(){
     accs.sort((a,b)=>bal.get(b.name)-bal.get(a.name)).forEach(a=>{const r=el("button","w-acc");r.type="button";r.title="Voir les mouvements de ce compte";
       r.appendChild(accIcon(a,k));const n=el("span","n",a.name);const v0=bal.get(a.name);
       const sub=[a.bank,typeof a.rate==="number"?String(a.rate).replace(".",",")+" %":"",typeof a.cap==="number"?(v0>=a.cap?"plafond atteint":"reste "+money(a.cap-v0)):"",a.owner&&ownersList().length>1?a.owner:""].filter(Boolean).join(" · ");if(sub)n.appendChild(el("small",null,sub));r.appendChild(n);
+      if(k==="placement"){const gn=gainOf(a,end);if(gn){const gl=el("small","w-gain "+(Math.abs(gn.g)<0.005?"":gn.g>0?"pos":"neg"),"versé "+money(gn.i)+" · "+(gn.g>=0?"+":"−")+money(Math.abs(gn.g))+(gn.p!=null?" ("+(gn.g>=0?"+":"−")+String(Math.abs(gn.p).toFixed(1)).replace(".",",")+" %)":""));n.appendChild(gl);}}
       const v=bal.get(a.name);r.appendChild(el("span","v"+(v<0?" neg":""),fmt(v,true)));
-      r.onclick=()=>{fAcc=a.name;fType="all";savePrefs();render();if(isPhone())setTab("moves");else $(".moves").scrollIntoView({behavior:"smooth",block:"start"});};right.appendChild(r);});});
+      r.onclick=()=>{fAcc=a.name;fType="all";savePrefs();render();if(isPhone())setTab("moves");else $(".moves").scrollIntoView({behavior:"smooth",block:"start"});};right.appendChild(r);});
+    if(k==="placement"){const ub=el("button","w-upd","↻ Mettre à jour la valeur");ub.type="button";ub.onclick=openValues;right.appendChild(ub);}});
   const miss=all.length-known.length;
   if(miss){const m=el("div","w-miss",miss+" compte"+(miss>1?"s":"")+" sans solde : ");const b=el("button","link-btn","le"+(miss>1?"s":"")+" compléter");b.onclick=openAccounts;m.appendChild(b);right.appendChild(m);}
 }
@@ -1036,6 +1054,23 @@ function goalBlock(host){
       if(nx)tx.appendChild(el("div","gt2","puis "+money(amt-put)+" vers "+nx.name+" ("+best.a.name+" plein)"));}
     tip.appendChild(tx);box.appendChild(tip);}
   host.appendChild(box);
+}
+// valeur du jour de chaque placement (et somme versée) en une fois
+function openValues(){const b=modal("Valeur de mes placements");const t=todayISO();
+  b.appendChild(el("p","note","Recopie la valeur affichée par ta banque aujourd'hui. « Versé » = tout l'argent que tu y as mis : l'appli y ajoute tout seul tes versements suivants et calcule ton gain."));
+  const pl=accountRecords().filter(a=>ownerOk(a)&&kindOf(a)==="placement");const rows=[];
+  if(!pl.length)b.appendChild(el("p","note","Aucun placement : ajoute un PEA, un compte-titres ou une assurance vie dans « Mes comptes »."));
+  pl.forEach((a,ix)=>{const card=el("div","imports");const h=el("div","val-h");h.appendChild(accIcon(a,"placement"));h.appendChild(el("strong",null,a.name));card.appendChild(h);
+    const g=el("div","acct-grid");const f=(label,inp)=>{const l=el("label","fld");l.appendChild(el("span",null,label));l.appendChild(inp);g.appendChild(l);return inp;};
+    const cur=balanceAt(a,t),inv=investedAt(a,t);
+    const vi=f("Valeur aujourd'hui (€)",el("input"));vi.id="val-"+ix;vi.inputMode="decimal";vi.value=cur!=null?String(cur).replace(".",","):"";
+    const ii=f("Versé au total (€)",el("input"));ii.id="inv-"+ix;ii.inputMode="decimal";ii.placeholder="facultatif";ii.value=inv!=null?String(inv).replace(".",","):"";
+    card.appendChild(g);b.appendChild(card);rows.push([a,vi,ii,cur,inv]);});
+  if(pl.length){const save=el("button","btn primary","Enregistrer");save.type="button";save.style.justifyContent="center";
+    save.onclick=()=>{rows.forEach(([a,vi,ii,cur,inv])=>{const r=acctRec(a.name),v=parseNum(vi.value),i=parseNum(ii.value);
+      if(v!=null&&v!==cur){r.balance=Math.round(v*100)/100;r.balanceDate=t;}
+      if(i==null){if(!String(ii.value).trim()){delete r.invested;delete r.investedDate;}}else if(i!==inv){r.invested=Math.round(i*100)/100;r.investedDate=t;}});
+      persist();render();closeModal();};b.appendChild(save);}
 }
 function openGoal(){
   const g=goalOf()||{};const b=modal("Objectif d'épargne");
@@ -1244,9 +1279,10 @@ function txForm(host,existing,done){
   const fd=el("label","fld");fd.appendChild(el("span",null,"Date"));const di=el("input");di.type="date";di.id=P+"Date";di.value=t.date||todayISO();fd.appendChild(di);
   const fa=el("label","fld");fa.appendChild(el("span",null,"Compte"));const as=el("select");as.id=P+"Acc";
   // comptes de « Mes comptes » (re-remplis quand ils changent, le formulaire de gauche étant construit avant leur chargement)
-  const fillAcc=()=>{const keep=as.value||t.account,list=realAccounts();if(t.account&&existing&&!list.includes(t.account))list.push(t.account);as.innerHTML="";
+  const fillAcc=()=>{const keep=existing?(as.value||t.account):(as.dataset.user?as.value:""),list=realAccounts();if(t.account&&existing&&!list.includes(t.account))list.push(t.account);as.innerHTML="";
     list.forEach(a=>{const o=el("option",null,a);o.value=a;as.appendChild(o);});
-    as.value=list.includes(keep)?keep:(fAcc!=="all"&&list.includes(fAcc)?fAcc:list[0]);};
+    as.value=list.includes(keep)?keep:(fAcc!=="all"&&list.includes(fAcc)?fAcc:defaultAcc(list));};
+  as.addEventListener("change",()=>{as.dataset.user="1";});
   fillAcc();fa.appendChild(as);
   two.appendChild(fd);two.appendChild(fa);host.appendChild(two);
   // transfert : compte d'arrivée (les deux soldes bougent)
@@ -1455,7 +1491,7 @@ function openAccounts(){
       const fld=(label,inp)=>{const l=el("label","fld");l.appendChild(el("span",null,label));l.appendChild(inp);g.appendChild(l);return inp;};
       const ks=fld("Genre",kindSel("acc-kind-"+ix,kindOf(a)));ks.onchange=()=>{acctRec(a.name).kind=ks.value;persist();render();draw();};
       const bk=fld("Banque",el("input"));bk.id="acc-bank-"+ix;bk.setAttribute("list","banksDl");bk.placeholder="ex. Boursorama";bk.value=a.bank||"";bk.onchange=()=>{const v=bk.value.replace(/\s+/g," ").trim().slice(0,30);const r=acctRec(a.name);if(v)r.bank=v;else delete r.bank;persist();render();};
-      const bal=fld("Solde (€)",el("input"));bal.id="acc-bal-"+ix;bal.inputMode="decimal";bal.value=typeof a.balance==="number"?String(a.balance).replace(".",","):"";
+      const bal=fld(kindOf(a)==="placement"?"Valeur (€)":"Solde (€)",el("input"));bal.id="acc-bal-"+ix;bal.inputMode="decimal";bal.value=typeof a.balance==="number"?String(a.balance).replace(".",","):"";
       const bd=fld("au",el("input"));bd.id="acc-date-"+ix;bd.type="date";bd.value=a.balanceDate||"";
       const saveBal=()=>{const r=acctRec(a.name),v=parseNum(bal.value);if(v==null){delete r.balance;delete r.balanceDate;}else{r.balance=Math.round(v*100)/100;r.balanceDate=bd.value||todayISO();bd.value=r.balanceDate;}persist();render();draw();};
       bal.onchange=saveBal;bd.onchange=saveBal;
@@ -1464,10 +1500,14 @@ function openAccounts(){
         rt.onchange=()=>{const r=acctRec(a.name),v=parseNum(rt.value);if(v==null||v<0)delete r.rate;else r.rate=Math.round(v*1000)/1000;persist();render();};
         const cp=fld("Plafond (€)",el("input"));cp.id="acc-cap-"+ix;cp.inputMode="decimal";cp.placeholder="aucun";cp.value=typeof a.cap==="number"?String(a.cap):"";
         cp.onchange=()=>{const r=acctRec(a.name),v=parseNum(cp.value);if(v==null||v<=0)delete r.cap;else r.cap=Math.round(v);persist();render();};}
+      if(kindOf(a)==="placement"){const iv=fld("Versé au total (€)",el("input"));iv.id="acc-inv-"+ix;iv.inputMode="decimal";iv.placeholder="pour voir ton gain";const i0=investedAt(a,todayISO());iv.value=i0!=null?String(i0).replace(".",","):"";
+        iv.onchange=()=>{const r=acctRec(a.name),v=parseNum(iv.value);if(v==null){delete r.invested;delete r.investedDate;}else{r.invested=Math.round(v*100)/100;r.investedDate=todayISO();}persist();render();};}
       const num=fld("N° de compte",el("input"));num.id="acc-num-"+ix;num.value=a.number||"";num.inputMode="numeric";num.placeholder="facultatif";num.onchange=()=>{acctRec(a.name).number=num.value.trim();persist();};
       if(owners.length||a.owner){const ow=fld("Personne",el("input"));ow.id="acc-owner-"+ix;ow.setAttribute("list","ownersDl");ow.value=a.owner||"";
         ow.onchange=()=>{const v=ow.value.trim();acctRec(a.name).owner=v;state.tx.forEach(t=>{if(t.account===a.name)t.owner=v||undefined;});persist();render();};}
       card.appendChild(g);
+      if(kindOf(a)==="courant"||kindOf(a)==="liquide"){const isDef=defaultAcc(realAccounts())===a.name;const db=el("button","def-btn"+(isDef?" on":""),isDef?"★ Compte par défaut pour la saisie":"☆ Choisir comme compte par défaut");db.type="button";db.setAttribute("aria-pressed",isDef);
+        db.onclick=()=>{state.ui=Object.assign({},state.ui,{defAcc:a.name});persist();render();draw();};card.appendChild(db);}
       // logo de la banque (partagé par tous ses comptes) : icône d'appli, fond noir
       if(a.bank){const lr=el("div","acct-logo");lr.appendChild(accIcon(a,kindOf(a)));lr.appendChild(el("span",null,"Logo "+a.bank));
         const fi=el("input");fi.type="file";fi.accept="image/*";fi.hidden=true;fi.id="acc-logo-"+ix;
@@ -1494,7 +1534,7 @@ function openAccounts(){
   an.oninput=()=>{if(!ak.dataset.touched)ak.value=guessKind(an.value);};ak.onchange=()=>{ak.dataset.touched="1";};
   // comptes types : un toucher remplit le nom et le genre
   function drawPresets(){pre.innerHTML="";const have=new Set(accountRecords().map(a=>a.name.toLowerCase()));
-    [["Espèces","liquide"],["Livret A","epargne"],["LDDS","epargne"],["LEP","epargne"],["Assurance vie","placement"]].filter(([nm])=>!have.has(nm.toLowerCase())).forEach(([nm,k])=>{const c=el("button",null,"＋ "+nm);c.type="button";c.onclick=()=>{an.value=nm;ak.value=k;ak.dataset.touched="1";ab.focus();};pre.appendChild(c);});
+    [["Espèces","liquide"],["Livret A","epargne"],["LDDS","epargne"],["LEP","epargne"],["Assurance vie","placement"],["PEA","placement"],["Compte-titres","placement"]].filter(([nm])=>!have.has(nm.toLowerCase())).forEach(([nm,k])=>{const c=el("button",null,"＋ "+nm);c.type="button";c.onclick=()=>{an.value=nm;ak.value=k;ak.dataset.touched="1";ab.focus();};pre.appendChild(c);});
     pre.hidden=!pre.children.length;}
   add.appendChild(g);const msg=el("div","err");msg.hidden=true;add.appendChild(msg);
   const go=el("button","btn primary","Ajouter le compte");go.type="button";go.style.justifyContent="center";
@@ -1572,8 +1612,14 @@ function toOp(date,raw,detail,amount,dir,account){
   if(INTERNAL_RE.test(raw.toUpperCase())||isSelf(raw.toUpperCase()))type="Virement interne"; // sur le libellé seul : les références contiennent souvent ton nom
   // argent qui revient d'un achat (avoir, retour, mutuelle, sécu) : remboursement, rangé dans la catégorie de la dépense
   else if(type==="Revenu"&&/(^|\s)AVOIR\b|\bREMBOURS(?!EMENT DE PR)|\bREFUND|\bMGEN\b|\bCPAM\b|AMELI|ASSURANCE MALADIE|MUTUELLE/.test(up))type="Remboursement";
-  return{date,label:cleanLabel(raw),amount:Math.round(amount*100)/100,type,category:guessCat(up,type==="Remboursement"?"Dépense":type),account,dir};
+  // versement vers un placement (plan d'épargne, PEA, compte-titres) : virement interne vers ce compte, s'il existe dans « Mes comptes »
+  let to;if(dir==="out"){const dest=placementDest(raw.toUpperCase());if(dest&&dest!==account){type="Virement interne";to=dest;}}
+  return{date,label:cleanLabel(raw),amount:Math.round(amount*100)/100,type,category:type==="Virement interne"?"Virement interne":guessCat(up,type==="Remboursement"?"Dépense":type),account,dir,to};
 }
+function placementDest(u){const pl=accountRecords().filter(a=>kindOf(a)==="placement"),find=re=>(pl.find(a=>re.test(a.name))||{}).name;
+  if(/PLAN D.?[EÉ]PARGNE|\bPEA\b|CR[EÉ]ATION COMPTE/.test(u))return find(/\bPEA\b/i);
+  if(/COMPTE[- ]?TITRES?|\bORD\b|TITRES/.test(u))return find(/titres|\bORD\b/i);
+  return undefined;}
 const isNoise=t=>/^(R[èe]f|RUM|Carte\s*:|Taux)/i.test(t)||(/^[\dA-Z\-.\/ ]{10,}$/.test(t)&&/\d{6,}/.test(t));
 /* lines : [{page,y,items:[{s,x,r}]}] triées ; renvoie les opérations du relevé */
 function parseStatement(lines,fallbackYear){
@@ -1894,7 +1940,7 @@ function openImport(){
     add.onclick=()=>{[...revPending].forEach(f=>f()); // catégorie tapée mais pas encore validée
       accts.forEach(a=>{if(items.some(o=>o.keep&&o.acct===a))upsertAccount(a,a.final);});
       items.forEach(o=>{if(o.keep&&!accountRecords().some(r=>r.name===o.account))acctRec(o.account);});
-      let n=0,last=null;const impAt=todayISO();items.forEach(o=>{if(o.keep&&o.type!=="Virement interne"&&!catsFor(kindOfType(o.type)).includes(o.category))addCat(kindOfType(o.type),o.category);});items.forEach(o=>{if(o.keep){state.tx.push({id:uid_(),date:o.date,account:o.account,dir:o.type==="Virement interne"&&o.dir?o.dir:undefined,type:o.type,category:o.category,label:o.label,amount:o.amount,file:o.file,impAt,owner:o.owner||undefined});n++;if(!last||o.date>last)last=o.date;}});if(n){demo=false;setStatus("");if(last)viewMonth=last.slice(0,7);persist();render();}closeModal();};
+      let n=0,last=null;const impAt=todayISO();items.forEach(o=>{if(o.keep&&o.type!=="Virement interne"&&!catsFor(kindOfType(o.type)).includes(o.category))addCat(kindOfType(o.type),o.category);});items.forEach(o=>{if(o.keep){state.tx.push({id:uid_(),date:o.date,account:o.account,dir:o.type==="Virement interne"&&o.dir&&!(o.to&&o.to!==o.account)?o.dir:undefined,to:o.type==="Virement interne"&&o.to&&o.to!==o.account?o.to:undefined,type:o.type,category:o.category,label:o.label,amount:o.amount,file:o.file,impAt,owner:o.owner||undefined});n++;if(!last||o.date>last)last=o.date;}});if(n){demo=false;setStatus("");if(last)viewMonth=last.slice(0,7);persist();render();}closeModal();};
     review.appendChild(add);
   }
   function revItem(o){
