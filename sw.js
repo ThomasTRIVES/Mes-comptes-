@@ -2,7 +2,7 @@
    - pages et fichiers du site : réseau d'abord (les mises à jour arrivent dès qu'il y a internet), copie en cache sinon ;
    - bibliothèques et polices (adresses versionnées) : cache d'abord ;
    - Supabase (tes données) : jamais mis en cache ici (les applis gardent leur propre copie). */
-const CACHE = "mc-offline-v1";
+const CACHE = "mc-offline-v2";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-180.png",
   "./papiers/", "./papiers/index.html", "./papiers/manifest.webmanifest", "./papiers/icon-192.png", "./papiers/icon-180.png"];
 const LIBS = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
