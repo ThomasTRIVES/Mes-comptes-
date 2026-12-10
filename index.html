@@ -16,13 +16,14 @@
 <style>
 /* Layout : tableau de bord en 4 colonnes (saisie | KPI + donut + 6 mois + budgets | mouvements), qui passe à 2 colonnes puis à 1 sur téléphone. Sombre par défaut, accent terre cuite. */
 :root{
-  --bg:#121110; --panel:#1b1917; --panel-2:#24211e; --line:#2e2a26; --line-2:#3b3631;
-  --ink:#f1ebe5; --muted:#a39990; --faint:#6f665f;
-  --accent:#ec7a40; --accent-ink:#1a0d06; --accent-soft:rgba(236,122,64,.14);
-  --pos:#74d39a; --neg:#ff6b5c; --transfer:#b4a6e0;
-  --c1:#ec7a40; --c2:#f5a06f; --c3:#c45a28; --c4:#f8c9a8; --c5:#8f4220; --c6:#efe4da; --c7:#b8aba0; --c8:#7a6f67;
-  --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.35);
-  --r:16px;
+  /* sombre « Néon » : bleu nuit, verre dépoli, violet et cyan */
+  --bg:#05060f; --panel:rgba(18,22,48,.62); --panel-2:rgba(40,48,96,.45); --line:rgba(120,140,255,.18); --line-2:rgba(120,140,255,.32);
+  --ink:#eef1ff; --muted:#a3a9d6; --faint:#6b72a8;
+  --accent:#8b6dff; --accent-ink:#ffffff; --accent-soft:rgba(124,92,255,.18);
+  --pos:#3ef0c0; --neg:#ff5c8a; --transfer:#9fb4ff;
+  --c1:#7c5cff; --c2:#22d3ee; --c3:#3ef0c0; --c4:#f472b6; --c5:#a78bfa; --c6:#38bdf8; --c7:#c4b5fd; --c8:#5b6394;
+  --shadow:0 0 0 1px rgba(124,92,255,.08),0 20px 50px rgba(20,10,80,.45);
+  --r:20px;
   --display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
   --font:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   color-scheme:dark;
@@ -414,6 +415,38 @@ input.tog:checked::after{left:21px}
 }
 .pagefoot{margin-top:22px;font-size:.76rem;color:var(--faint);text-align:center;line-height:1.6}
 @media(max-width:740px){.today{display:none}.brand{margin-right:auto}}
+/* ---- style Néon (thème sombre) ---- */
+@media (prefers-color-scheme:dark){
+:root:not([data-theme="light"]) body{background:radial-gradient(900px 500px at 85% -10%,rgba(124,92,255,.35),transparent 60%),radial-gradient(700px 500px at -10% 30%,rgba(34,211,238,.18),transparent 60%),#05060f;background-attachment:fixed}
+:root:not([data-theme="light"]) header{background:rgba(5,6,15,.6);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+:root:not([data-theme="light"]) .card,:root:not([data-theme="light"]) .kpi,:root:not([data-theme="light"]) .modal{-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+:root:not([data-theme="light"]) .modal{background:rgba(12,14,34,.94)}
+:root:not([data-theme="light"]) button.w-total{background:linear-gradient(90deg,#fff 0%,#c4b5fd 45%,#22d3ee 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(124,92,255,.45))}
+:root:not([data-theme="light"]) .w-spark span{background:linear-gradient(180deg,#22d3ee,#7c5cff);border-radius:6px;box-shadow:0 0 14px rgba(34,211,238,.45)}
+:root:not([data-theme="light"]) .chips button[aria-pressed=true]{background:linear-gradient(90deg,#7c5cff,#22d3ee);border-color:transparent;color:#fff;box-shadow:0 0 18px rgba(124,92,255,.5)}
+:root:not([data-theme="light"]) .tabbar{background:rgba(10,12,30,.72);border-top:1px solid rgba(124,92,255,.25)}
+:root:not([data-theme="light"]) .tabbar .fab{background:linear-gradient(135deg,#7c5cff,#22d3ee);color:#fff;box-shadow:0 0 30px rgba(124,92,255,.7)}
+:root:not([data-theme="light"]) .w-ic{box-shadow:0 0 0 1px rgba(124,92,255,.35),0 0 16px rgba(124,92,255,.25)}
+}
+:root[data-theme="dark"] body{background:radial-gradient(900px 500px at 85% -10%,rgba(124,92,255,.35),transparent 60%),radial-gradient(700px 500px at -10% 30%,rgba(34,211,238,.18),transparent 60%),#05060f;background-attachment:fixed}
+:root[data-theme="dark"] header{background:rgba(5,6,15,.6);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+:root[data-theme="dark"] .card,:root[data-theme="dark"] .kpi,:root[data-theme="dark"] .modal{-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+:root[data-theme="dark"] .modal{background:rgba(12,14,34,.94)}
+:root[data-theme="dark"] button.w-total{background:linear-gradient(90deg,#fff 0%,#c4b5fd 45%,#22d3ee 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(124,92,255,.45))}
+:root[data-theme="dark"] .w-spark span{background:linear-gradient(180deg,#22d3ee,#7c5cff);border-radius:6px;box-shadow:0 0 14px rgba(34,211,238,.45)}
+:root[data-theme="dark"] .chips button[aria-pressed=true]{background:linear-gradient(90deg,#7c5cff,#22d3ee);border-color:transparent;color:#fff;box-shadow:0 0 18px rgba(124,92,255,.5)}
+:root[data-theme="dark"] .tabbar{background:rgba(10,12,30,.72);border-top:1px solid rgba(124,92,255,.25)}
+:root[data-theme="dark"] .tabbar .fab{background:linear-gradient(135deg,#7c5cff,#22d3ee);color:#fff;box-shadow:0 0 30px rgba(124,92,255,.7)}
+:root[data-theme="dark"] .w-ic{box-shadow:0 0 0 1px rgba(124,92,255,.35),0 0 16px rgba(124,92,255,.25)}
+/* couleurs pour daltoniens (réglage de l'appareil) : bleu = positif, orange = négatif ; catégories Okabe-Ito */
+:root.cb{--pos:#56b4e9;--neg:#f0a000;--transfer:#cc79a7;--accent:#56b4e9;--accent-ink:#04121c;--accent-soft:rgba(86,180,233,.16);
+  --c1:#56b4e9;--c2:#e69f00;--c3:#f0e442;--c4:#cc79a7;--c5:#009e73;--c6:#d55e00;--c7:#ffffff;--c8:#8a8fb5}
+:root.cb[data-theme="light"]{--pos:#0072b2;--neg:#c25e00;--accent:#0072b2;--accent-ink:#fff;--accent-soft:rgba(0,114,178,.10);
+  --c1:#0072b2;--c2:#e69f00;--c3:#56b4e9;--c4:#cc79a7;--c5:#009e73;--c6:#d55e00;--c7:#b8a800;--c8:#6b6058}
+@media (prefers-color-scheme:light){:root.cb:not([data-theme="dark"]){--pos:#0072b2;--neg:#c25e00;--accent:#0072b2;--accent-ink:#fff;--accent-soft:rgba(0,114,178,.10);
+  --c1:#0072b2;--c2:#e69f00;--c3:#56b4e9;--c4:#cc79a7;--c5:#009e73;--c6:#d55e00;--c7:#b8a800;--c8:#6b6058}}
+:root.cb button.w-total{background:none;color:var(--ink);filter:none}
+:root.cb .w-spark span,:root.cb .chips button[aria-pressed=true],:root.cb .tabbar .fab{background:var(--accent);box-shadow:none;color:var(--accent-ink)}
 /* connexion */
 .gate{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .gate .card{width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px}
@@ -1104,6 +1137,9 @@ function renderPlus(){
   row(g2,"Double résidence","Frais réels, case 1AK",openDR);
   if(!$("#exportBtn").hidden)row(g2,"Exporter en CSV",null,()=>$("#exportBtn").click());
   row(g2,"Thème clair / sombre",null,()=>$("#themeBtn").click());
+  const cbr=el("label","switch-row");const cbt=el("span");cbt.appendChild(el("strong",null,"Couleurs pour daltoniens"));cbt.appendChild(el("small",null,"Bleu = en plus, orange = en moins (par défaut). Réglage de cet appareil"));cbr.appendChild(cbt);
+  const cbx=el("input","tog");cbx.type="checkbox";cbx.id="plusCb";cbx.checked=document.documentElement.classList.contains("cb");
+  cbx.onchange=()=>{document.documentElement.classList.toggle("cb",cbx.checked);try{localStorage.setItem("mc_cb",cbx.checked?"1":"0");}catch(e){}render();};cbr.appendChild(cbx);g2.appendChild(cbr);
   const ab=document.getElementById("acctBtn");if(ab&&!ab.hidden)row(g2,"Mon compte","Connexion, déconnexion",()=>ab.click());
   host.appendChild(g1);host.appendChild(g2);
 }
@@ -1474,6 +1510,9 @@ function openAccounts(){
   const b=modal("Mes comptes");
   const sw=el("label","switch-row");const st=el("span");st.appendChild(el("strong",null,"Afficher « Tout ce que j'ai »"));st.appendChild(el("small",null,"Le total de tous tes comptes en haut de l'accueil. Réglage propre à chaque personne."));sw.appendChild(st);
   const cb=el("input","tog");cb.type="checkbox";cb.id="acctWealth";cb.checked=wealthOn();cb.onchange=()=>setWealth(cb.checked);sw.appendChild(cb);b.appendChild(sw);
+  const cbr=el("label","switch-row");const cbt=el("span");cbt.appendChild(el("strong",null,"Couleurs pour daltoniens"));cbt.appendChild(el("small",null,"Bleu = en plus, orange = en moins (par défaut). Réglage de cet appareil."));cbr.appendChild(cbt);
+  const cbx=el("input","tog");cbx.type="checkbox";cbx.id="acctCb";cbx.checked=document.documentElement.classList.contains("cb");
+  cbx.onchange=()=>{document.documentElement.classList.toggle("cb",cbx.checked);try{localStorage.setItem("mc_cb",cbx.checked?"1":"0");}catch(e){}render();};cbr.appendChild(cbx);b.appendChild(cbr);
   b.appendChild(el("p","note","Pour chaque compte : son genre, sa banque et son solde à une date ; pour l'épargne, son taux et son plafond (intérêts estimés et place restante). L'appli le tient ensuite à jour avec les mouvements ajoutés après cette date ; un transfert entre deux de tes comptes fait bouger les deux. Un relevé importé met aussi le solde à jour."));
   let bdl=$("#banksDl");if(!bdl){bdl=el("datalist");bdl.id="banksDl";document.body.appendChild(bdl);}bdl.innerHTML="";
   [...new Set(BANKS.concat(acctRecs().map(a=>a.bank).filter(Boolean)))].forEach(v=>{const o=el("option");o.value=v;bdl.appendChild(o);});
@@ -2015,6 +2054,7 @@ $("#wipeBtn").onclick=()=>{
 $("#acctBtn").onclick=openAccount;$("#editBud").onclick=openBudgets;$("#drBtn").onclick=openDR;$("#acctsBtn").onclick=openAccounts;$("#catsBtn").onclick=openCats;$("#importBtn").onclick=openImport;$("#exportBtn").onclick=exportCsv;
 $("#today").textContent=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 (function(){let t;try{t=localStorage.getItem("mc_theme");}catch(e){}if(t)document.documentElement.setAttribute("data-theme",t);
+  let cbOn=true;try{cbOn=localStorage.getItem("mc_cb")!=="0";}catch(e){}document.documentElement.classList.toggle("cb",cbOn); // couleurs pour daltoniens : par défaut
   $("#themeBtn").onclick=()=>{const cur=document.documentElement.getAttribute("data-theme");const light=cur?cur==="light":matchMedia("(prefers-color-scheme: light)").matches;const nv=light?"dark":"light";document.documentElement.setAttribute("data-theme",nv);try{localStorage.setItem("mc_theme",nv);}catch(e){}};})();
 
 txForm($("#addForm"),null,null);
